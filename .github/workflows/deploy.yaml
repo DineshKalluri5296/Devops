@@ -1,0 +1,211 @@
+
+name: Application CI-CD to Existing EKS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "k8s/**"
+      - ".github/workflows/deploy.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: devops-eks-deployment
+  cancel-in-progress: false
+
+jobs:
+
+  build-and-deploy:
+
+    name: Build and Deploy to EKS
+
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      K8S_NAMESPACE: ${{ vars.K8S_NAMESPACE }}
+
+    steps:
+
+      # STEP 1: Checkout GitHub code
+
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+
+      # STEP 2: Setup Python
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+
+      # STEP 3: Install dependencies
+
+      - name: Install dependencies
+        working-directory: app
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+
+      # STEP 4: Run unit tests
+
+      - name: Run unit tests
+        working-directory: app
+        run: |
+          python -m pytest -v
+
+
+      # STEP 5: Configure AWS using OIDC
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+
+      # STEP 6: Verify AWS identity
+
+      - name: Verify AWS identity
+        run: |
+          aws sts get-caller-identity
+
+
+      # STEP 7: Login to Amazon ECR
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+
+      # STEP 8: Build Docker image
+
+      - name: Build Docker image
+        working-directory: app
+        run: |
+          docker build \
+            -t $ECR_REPOSITORY:${GITHUB_SHA} .
+
+
+      # STEP 9: Install Trivy
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.2.3
+
+
+      # STEP 10: Scan Docker image
+
+      - name: Scan Docker image
+        run: |
+          trivy image \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            $ECR_REPOSITORY:${GITHUB_SHA}
+
+
+      # STEP 11: Tag Docker image
+
+      - name: Tag Docker image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker tag \
+            $ECR_REPOSITORY:${GITHUB_SHA} \
+            $ECR_REGISTRY/$ECR_REPOSITORY:${GITHUB_SHA}
+
+
+      # STEP 12: Push image to ECR
+
+      - name: Push image to ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker push \
+            $ECR_REGISTRY/$ECR_REPOSITORY:${GITHUB_SHA}
+
+
+      # STEP 13: Install kubectl
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.31.0"
+
+
+      # STEP 14: Connect to existing EKS cluster
+
+      - name: Update kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --region $AWS_REGION \
+            --name $EKS_CLUSTER_NAME
+
+
+      # STEP 15: Verify EKS connection
+
+      - name: Verify Kubernetes connection
+        run: |
+          kubectl cluster-info
+          kubectl get nodes
+
+
+      # STEP 16: Update image in deployment manifest
+
+      - name: Update deployment image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          sed -i \
+            "s|IMAGE_PLACEHOLDER|$ECR_REGISTRY/$ECR_REPOSITORY:${GITHUB_SHA}|g" \
+            k8s/deployment.yaml
+
+          cat k8s/deployment.yaml
+
+
+      # STEP 17: Deploy ConfigMap
+
+      - name: Apply ConfigMap
+        run: |
+          kubectl apply -f k8s/configmap.yaml
+
+
+      # STEP 18: Deploy application
+
+      - name: Deploy Kubernetes manifests
+        run: |
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/service.yaml
+          kubectl apply -f k8s/hpa.yaml
+          kubectl apply -f k8s/ingress.yaml
+
+
+      # STEP 19: Verify deployment rollout
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/devops-app \
+            -n $K8S_NAMESPACE \
+            --timeout=300s
+
+
+      # STEP 20: Display Kubernetes resources
+
+      - name: Show Kubernetes resources
+        run: |
+          kubectl get deployments -n $K8S_NAMESPACE
+          kubectl get pods -n $K8S_NAMESPACE
+          kubectl get services -n $K8S_NAMESPACE
+          kubectl get hpa -n $K8S_NAMESPACE
+          kubectl get ingress -n $K8S_NAMESPACE
