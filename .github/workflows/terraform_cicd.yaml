@@ -1,0 +1,59 @@
+
+name: Terraform CI-CD
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform:
+    name: Terraform CI/CD
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout code
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 2. Install Terraform
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14.5"
+
+      # 3. AWS authentication using OIDC
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-southeast-2
+
+      # 4. Terraform formatting
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+
+      # 5. Terraform initialization
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      # 6. Terraform validation
+      - name: Terraform Validate
+        run: terraform validate
+
+      # 7. Terraform plan
+      - name: Terraform Plan
+        run: terraform plan -input=false
+
+      # 8. Deploy infrastructure
+      - name: Terraform Apply
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: terraform apply -auto-approve -input=false
