@@ -50,14 +50,17 @@ jobs:
 
       # 5. Terraform initialization
       - name: Terraform Init
+        working-directory: Terraform/env/dev
         run: terraform init -input=false
 
       # 6. Terraform validation
       - name: Terraform Validate
+        working-directory: Terraform/env/dev
         run: terraform validate
 
       # 7. Terraform plan
       - name: Terraform Plan
+        working-directory: Terraform/env/dev
         run: terraform plan -input=false
 
       # 8. Deploy infrastructure
