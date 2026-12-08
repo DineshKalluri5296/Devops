@@ -18,7 +18,7 @@ module "ecr" {
 
 # EKS Module
 module "eks" {
-  source = "../../modules/vpc"
+  source = "../../modules/eks"
 
   cluster_name       = var.cluster_name
   kubernetes_version = var.kubernetes_version
