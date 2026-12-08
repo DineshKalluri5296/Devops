@@ -1,5 +1,5 @@
 
-resource "aws_ecr_repository" "this" {
+resource "aws_ecr_repository" "ecr_repo" {
   name                 = var.repository_name
   image_tag_mutability = "MUTABLE"
 
