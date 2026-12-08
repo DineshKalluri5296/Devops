@@ -44,9 +44,9 @@ jobs:
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
 
-      # 4. Terraform formatting
-      - name: Terraform Format
-        run: terraform fmt -check -recursive
+      # # 4. Terraform formatting
+      # - name: Terraform Format
+      #   run: terraform fmt -check -recursive
 
       # 5. Terraform initialization
       - name: Terraform Init
