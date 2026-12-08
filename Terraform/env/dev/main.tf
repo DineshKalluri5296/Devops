@@ -1,5 +1,5 @@
 module "vpc" {
-  source = "../vpc"
+  source = "../../modules/vpc"
 
   project_name       = var.project_name
   vpc_cidr           = var.vpc_cidr
@@ -10,7 +10,7 @@ module "vpc" {
 
 # ECR Module
 module "ecr" {
-  source = "../ecr"
+  source = "../../modules/ecr"
 
   repository_name = var.ecr_repository_name
   environment     = var.environment
@@ -18,7 +18,7 @@ module "ecr" {
 
 # EKS Module
 module "eks" {
-  source = "../eks"
+  source = "../../modules/vpc"
 
   cluster_name       = var.cluster_name
   kubernetes_version = var.kubernetes_version
