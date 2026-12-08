@@ -8,3 +8,6 @@ variable "node_instance_types" {}
 variable "desired_size" {}
 variable "min_size" {}
 variable "max_size" {}
+variable "project_name" {}
+variable "vpc_cidr" {}
+variable "availability_zones"{}
