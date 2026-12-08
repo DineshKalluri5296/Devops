@@ -84,7 +84,7 @@ resource "aws_eks_node_group" "this" {
   cluster_name    = aws_eks_cluster.this.name
   node_group_name = "${var.cluster_name}-nodegroup"
   node_role_arn   = aws_iam_role.eks_node_role.arn
-  subnet_ids      = module.vpc.private_subnet_ids
+  subnet_ids      = var.subnet_ids
 
   instance_types = var.node_instance_types
   capacity_type  = "ON_DEMAND"
