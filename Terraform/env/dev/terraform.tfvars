@@ -1,8 +1,8 @@
 aws_region          = "ap-southeast-2"
 environment         = "dev"
 ecr_repository_name = "devops-eks"
-cluster_name        = "lung-cancer"
-project_name        = "Devops-eks"
+cluster_name        = "devops-eks"
+project_name        = "Just Ship It"
 kubernetes_version  = "1.36"
 vpc_cidr            ="10.0.0.0/16"
 # Replace these example values with your actual VPC subnet IDs
