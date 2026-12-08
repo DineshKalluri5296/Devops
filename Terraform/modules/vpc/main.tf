@@ -31,9 +31,9 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name                              = "${var.project_name}-public-${count.index + 1}"
-    Type                              = "public"
-    "kubernetes.io/role/elb"          = "1"
+    Name                                        = "${var.project_name}-public-${count.index + 1}"
+    Type                                        = "public"
+    "kubernetes.io/role/elb"                    = "1"
     "kubernetes.io/cluster/${var.project_name}" = "shared"
   }
 }
@@ -47,9 +47,9 @@ resource "aws_subnet" "private" {
   availability_zone = var.availability_zones[count.index]
 
   tags = {
-    Name                                = "${var.project_name}-private-${count.index + 1}"
-    Type                                = "private"
-    "kubernetes.io/role/internal-elb"   = "1"
+    Name                                        = "${var.project_name}-private-${count.index + 1}"
+    Type                                        = "private"
+    "kubernetes.io/role/internal-elb"           = "1"
     "kubernetes.io/cluster/${var.project_name}" = "shared"
   }
 }
