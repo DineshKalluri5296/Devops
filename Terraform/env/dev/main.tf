@@ -23,7 +23,7 @@ module "eks" {
   cluster_name       = var.cluster_name
   kubernetes_version = var.kubernetes_version
 
-  subnet_ids = var.eks_subnet_ids
+  subnet_ids = module.vpc.private_subnet_ids
 
   node_instance_types = var.node_instance_types
 
