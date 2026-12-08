@@ -11,4 +11,4 @@ node_instance_types = "t3.medium"
 desired_size        = 2
 min_size            = 1
 max_size            = 3
-availability_zones  = "us-east-1"
+availability_zones  = ["ap-southeast-2a", "ap-southeast-2b"]
